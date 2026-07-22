@@ -3,7 +3,9 @@ name: pptx
 description: Use when building or editing PowerPoint decks (.pptx) — slides, pitch decks, report presentations, speaker notes, applying a corporate template, or extracting text from an existing deck.
 ---
 
-Run the script in `scripts/` rather than guessing at layout indices.
+Run the scripts in `scripts/` rather than guessing at layout indices.
+`reference.md` covers masters and inheritance, placeholders, tables, theme
+colours, reordering slides, and what the library cannot do.
 
 ## Inspect the template first — always
 
