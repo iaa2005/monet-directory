@@ -1,66 +1,66 @@
 ---
 name: pdf
-description: Use when reading, creating, merging, splitting or filling PDFs — extracting text or tables, combining files, rotating or watermarking pages, filling forms, or producing a PDF report.
+description: Use when reading, creating, merging, splitting or filling PDFs — extracting text or tables, combining files, rotating or watermarking pages, filling a fillable form, or producing a PDF report.
 ---
 
-## Which engine am I in?
+Run the scripts in `scripts/` rather than rewriting them inline.
 
-Read the first line of the RunPython tool description:
+## Always inspect first
 
-- **PYODIDE** — Python in WebAssembly. Pure-Python packages install on import;
-  no subprocess, no system binaries.
-- **LOCAL SUBPROCESS** — the user's real Python. Everything works, including
-  system tools — check with `shutil.which(...)` before relying on one.
-- **PODMAN CONTAINER** — isolated container with python3, nodejs and tectonic.
+A PDF hides the two things that decide your whole approach: whether there is a
+text layer at all, and whether it has form fields.
 
-Files persist between RunPython calls in the same chat, so build in steps and
-inspect as you go rather than writing one long script.
-
-## Creating a PDF
-
-- **PYODIDE** — use `fpdf2` (installs on import). Its core fonts are Latin-1
-  only: for Cyrillic or any non-Latin text you MUST embed a Unicode TTF, or the
-  text silently turns into garbage.
-
-```python
-from fpdf import FPDF
-pdf = FPDF()
-pdf.add_font('DejaVu', '', 'DejaVuSans.ttf')   # ship/download the TTF first
-pdf.set_font('DejaVu', size=12)
-pdf.add_page()
-pdf.multi_cell(0, 8, 'Отчёт за квартал')
-pdf.output('report.pdf')
+```
+python scripts/inspect_pdf.py file.pdf
 ```
 
-- **LOCAL SUBPROCESS** — check for LaTeX first (`shutil.which('pdflatex')`,
-  `'xelatex'`, `'tectonic'`). If present, write `.tex` and run it TWICE (the
-  second pass resolves references and the table of contents). If absent, fall
-  back to fpdf2 and say that LaTeX was not found.
-- **PODMAN** — `subprocess.run(['tectonic', 'report.tex'])`; tectonic fetches
-  missing TeX packages itself on first run.
+Reports pages, encryption, metadata, extractable text with a sample, form field
+names and types, and page geometry. It distinguishes a **scan** (image with no
+text) from a merely sparse page, because that difference decides everything.
 
-When the user wants something editable, also produce the `.tex` as an artifact —
-the app previews it with highlighting.
+> If the text layer is empty, the pages are images. There is nothing to
+> extract. Say so and offer OCR — never report a scanned document as blank.
 
-## Extracting text
+## Filling a form
+
+```
+python scripts/fill_form.py form.pdf --list                 # field names first
+python scripts/fill_form.py form.pdf out.pdf --set name="Ivan" --set city="Moscow"
+python scripts/fill_form.py form.pdf out.pdf --json values.json
+```
+
+Why a script and not three lines: a filled form that opens **blank** is the
+classic outcome. Field values and the drawn appearance are separate things in
+the format, so the file needs `NeedAppearances` set or several viewers (Chrome
+included) render nothing. The script sets it, writes both to the pages and the
+AcroForm root, reads the file back to verify the values stuck, and refuses
+unknown field names instead of silently doing nothing.
+
+It also warns when a value contains non-Latin-1 characters: form fonts are
+usually Helvetica, so Cyrillic is stored correctly but **drawn as garbage**.
+Software sees the right value, a human sees boxes.
+
+## Extracting text and tables
 
 ```python
 import pypdf
-r = pypdf.PdfReader('input.pdf')
-print(len(r.pages))
+r = pypdf.PdfReader('in.pdf')
 text = '\n'.join(p.extract_text() or '' for p in r.pages)
 ```
 
-If `extract_text()` returns empty or near-empty, the PDF is a SCAN — the pages
-are images. No text layer exists to extract. Say so and offer OCR rather than
-returning an empty result as if the document were blank.
-
-## Tables
-
 `extract_text()` flattens tables into ragged lines. For real tables use
-`pdfplumber` (`page.extract_tables()`) where available. Always show the user a
-sample of what you parsed before computing on it — silent column misalignment
-is the classic failure here.
+`pdfplumber` where it is available:
+
+```python
+import pdfplumber
+with pdfplumber.open('in.pdf') as pdf:
+    for t in pdf.pages[0].extract_tables():
+        for row in t:
+            print(row)
+```
+
+Always show the user a sample of what you parsed before computing on it —
+silently misaligned columns is the classic failure here.
 
 ## Merging, splitting, rotating
 
@@ -76,37 +76,53 @@ for p in r.pages[2:5]:
     w.add_page(p)
 w.write('pages3-5.pdf')
 
-page.rotate(90)
+page.rotate(90)          # multiples of 90 only
 ```
 
-## Forms
+## Creating a PDF
+
+Engine decides the tool — read the first line of the RunPython description:
+
+- **PYODIDE** — `fpdf2`. Its core fonts are Latin-1: for Cyrillic you MUST
+  embed a Unicode TTF or the text becomes garbage.
 
 ```python
-r = pypdf.PdfReader('form.pdf')
-print(r.get_fields().keys())          # inspect BEFORE filling
-w = pypdf.PdfWriter(clone_from='form.pdf')
-w.update_page_form_field_values(w.pages[0], {'name': 'Aleksandr'})
-w.set_need_appearances_writer(True)   # or fields render blank in some viewers
-w.write('filled.pdf')
+from fpdf import FPDF
+pdf = FPDF()
+pdf.add_font('DejaVu', '', 'DejaVuSans.ttf')
+pdf.set_font('DejaVu', size=12)
+pdf.add_page()
+pdf.multi_cell(0, 8, 'Отчёт за квартал')
+pdf.output('report.pdf')
 ```
+
+- **LOCAL SUBPROCESS** — check for LaTeX first (`shutil.which('pdflatex')`,
+  `'xelatex'`, `'tectonic'`). If present, write `.tex` and run it TWICE — the
+  second pass resolves references and the table of contents. If absent, fall
+  back to fpdf2 and say LaTeX was not found.
+- **PODMAN** — `subprocess.run(['tectonic', 'report.tex'])`; it fetches missing
+  TeX packages itself.
+
+When the user wants something editable, deliver the `.tex` as well — the app
+previews it with highlighting.
 
 ## Encryption
 
-`w.encrypt(user_password=...)` protects a file. Never invent a password or put
-one in a place the user did not ask for — and never write a password into the
-chat.
+```python
+w.encrypt(user_password='...')
+```
+
+Never invent a password, never add protection that was not asked for, and never
+write a password into the chat.
 
 ## Verify before claiming success
 
-A file that exists is not a file that is correct. After writing one, reopen it
-and check the content, not just the size:
-
 ```python
-import os
-p = 'report.pdf'
-assert os.path.exists(p) and os.path.getsize(p) > 1000, 'file missing or trivial'
-print('OK', os.path.getsize(p), 'bytes')
+import pypdf
+r = pypdf.PdfReader('out.pdf')
+print(len(r.pages), 'pages')
+assert (r.pages[0].extract_text() or '').strip(), 'first page has no text'
 ```
 
-If generation failed, report the real error. Never quietly deliver a different
-format than the one asked for — say what happened and offer the fallback.
+For a filled form, reopen it and check `get_fields()` shows your values — the
+script does this for you.
