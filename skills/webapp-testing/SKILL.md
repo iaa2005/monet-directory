@@ -16,6 +16,18 @@ Take a screenshot when the QUESTION is visual (spacing, overlap, theme).
 Read the page when the question is functional (is the button there, what does
 it say, is it disabled).
 
+## Cheap pass first
+
+If you have the HTML on disk, audit the markup before driving the browser:
+
+```
+python ../web-design/scripts/audit_html.py page.html
+```
+
+Missing labels, alt text, keyboard-unreachable controls and low contrast are all
+findable without a browser. Spend the browser session on what only it can show:
+layout, overflow, real rendered colour, and whether an interaction works.
+
 ## A verification pass
 
 1. `BrowserNavigate` to the page.

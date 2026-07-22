@@ -87,6 +87,18 @@ Test at 320px wide. If nothing overflows there, wider screens are easy.
 
 ## Checking the work
 
+Start with the markup audit — it finds in a second what takes minutes by eye:
+
+```
+python scripts/audit_html.py page.html
+```
+
+Flags images without alt, inputs without a label, clickable `div`s (unreachable
+by keyboard), `outline:none` with no `:focus-visible` replacement, skipped
+heading levels, missing `lang`/viewport, and colour pairs below 4.5:1.
+
+It reads markup only — it cannot see layout, overflow or the rendered result.
+
 Do not claim a design is correct from the markup. Verify it:
 
 - **Browser Use** (Code space, enable in Settings → Automation): open the page,
