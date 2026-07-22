@@ -3,7 +3,9 @@ name: pdf
 description: Use when reading, creating, merging, splitting or filling PDFs — extracting text or tables, combining files, rotating or watermarking pages, filling a fillable form, or producing a PDF report.
 ---
 
-Run the scripts in `scripts/` rather than rewriting them inline.
+Run the scripts in `scripts/` rather than rewriting them inline. `reference.md`
+covers overlaying text on a flat PDF, locating anchors, tables without ruling
+lines, watermarks, rendering pages to images, metadata and encryption.
 
 ## Always inspect first
 
