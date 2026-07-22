@@ -3,7 +3,9 @@ name: xlsx
 description: Use when creating, editing or analysing Excel workbooks (.xlsx) — reports with formulas, multi-sheet models, formatted tables, charts, or reading data out of a spreadsheet.
 ---
 
-Run the scripts in `scripts/` rather than rewriting them inline.
+Run the scripts in `scripts/` rather than rewriting them inline. `reference.md`
+covers number formats, conditional formatting, data validation, print setup and
+the things that are not round-tripped.
 
 ## Inspect before reading or editing
 
