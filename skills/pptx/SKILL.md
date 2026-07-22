@@ -24,6 +24,24 @@ layout = next(l for l in prs.slide_layouts if l.name == 'Title and Content')
 slide = prs.slides.add_slide(layout)
 ```
 
+## Building a deck from an outline
+
+For anything longer than two slides, write the outline and let the script fill
+the template's placeholders — that is what makes the deck inherit the theme
+instead of being a pile of hand-placed text boxes.
+
+```
+python scripts/build_deck.py --example > outline.md   # see the format
+python scripts/build_deck.py outline.md deck.pptx
+python scripts/build_deck.py outline.md deck.pptx --template corporate.pptx
+```
+
+`#` starts the title slide (or a section header), `##` a content slide, `-`
+bullets fill the body with indentation setting the level, `>` becomes speaker
+notes, and `![](chart.png)` places an image. It matches layouts by NAME with
+fallbacks, and says so when a layout has no title or body placeholder rather
+than dropping content silently.
+
 ## Use the user's template as the presentation
 
 If they supply a .pptx, open **that file** — this is what keeps their fonts,
