@@ -62,6 +62,21 @@ Sort bars by value. An unsorted bar chart makes the reader do the ranking.
 Direct-label the important series instead of relying on a legend the eye has to
 travel to.
 
+## Check the palette — you cannot eyeball this
+
+```
+python scripts/check_palette.py "#4472C4" "#ED7D31" "#A5A5A5"
+python scripts/check_palette.py --tab10 --bg "#1a1a1a"
+```
+
+Reports contrast against the background (below 3:1 a bar is hard to see) and
+simulates deuteranopia, protanopia and tritanopia to catch series that collapse
+into one colour. Around 8% of men cannot separate red from green: a palette that
+looks varied to you can carry no information at all for them.
+
+If it flags a pair, do not just swap hues — vary LIGHTNESS as well, direct-label
+the series, or add markers/patterns. Hue alone is never a safe channel.
+
 ## Cyrillic labels
 
 Set a font that has the glyphs, or every label renders as boxes:
