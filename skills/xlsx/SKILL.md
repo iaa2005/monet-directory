@@ -3,52 +3,62 @@ name: xlsx
 description: Use when creating, editing or analysing Excel workbooks (.xlsx) — reports with formulas, multi-sheet models, formatted tables, charts, or reading data out of a spreadsheet.
 ---
 
-`openpyxl` works in every engine and installs on import. For heavy analysis
-read with pandas, but write final formatting with openpyxl.
+Run the scripts in `scripts/` rather than rewriting them inline.
 
-## Which engine am I in?
+## Inspect before reading or editing
 
-Read the first line of the RunPython tool description:
-
-- **PYODIDE** — Python in WebAssembly. Pure-Python packages install on import;
-  no subprocess, no system binaries.
-- **LOCAL SUBPROCESS** — the user's real Python. Everything works, including
-  system tools — check with `shutil.which(...)` before relying on one.
-- **PODMAN CONTAINER** — isolated container with python3, nodejs and tectonic.
-
-Files persist between RunPython calls in the same chat, so build in steps and
-inspect as you go rather than writing one long script.
-
-## Reading
-
-```python
-import openpyxl
-wb = openpyxl.load_workbook('data.xlsx', data_only=True)
-print(wb.sheetnames)
-ws = wb['Sheet1']
-print(ws.dimensions, ws.max_row, ws.max_column)
-for row in ws.iter_rows(min_row=1, max_row=5, values_only=True):
-    print(row)
+```
+python scripts/inspect_xlsx.py book.xlsx
+python scripts/inspect_xlsx.py book.xlsx --sheet Revenue --rows 20
 ```
 
-`data_only=True` returns the last VALUE Excel calculated; `data_only=False`
-returns the FORMULA. A file written by a script and never opened in Excel has no
-cached values — `data_only=True` then yields `None` for every formula cell. This
-surprises people constantly; check which one you need.
+Shows sheets, dimensions, merged ranges, frozen panes, column types, a preview —
+and, most importantly, every formula cell **with whether it has a cached value**.
+
+## The trap: formulas vs values
+
+openpyxl gives you one or the other, never both:
+
+```python
+load_workbook(path)                    # '=C2/B2-1'  the formula
+load_workbook(path, data_only=True)    # 0.056       Excel's cached result
+```
+
+The cached result exists **only if Excel itself opened and saved the file**. A
+workbook produced by a script has none, so `data_only=True` returns `None` for
+every formula cell — turning a report into a column of blanks with no error.
+
+If you need the numbers, compute them in Python and write values. Use formulas
+when the user will open the file in Excel and wants it live. `inspect_xlsx.py`
+tells you which situation you are in.
+
+## Reading data
+
+```
+python scripts/extract_xlsx.py book.xlsx                    # CSV to stdout
+python scripts/extract_xlsx.py book.xlsx --sheet Revenue --json
+python scripts/extract_xlsx.py book.xlsx --header-row 3     # force it
+```
+
+It handles what breaks naive reads: **merged cells** (only the top-left holds
+the value — the rest read as `None`, so a report with merged category labels
+comes out full of blanks), a **header that is not row 1** (real files start with
+a title and a blank row), and `max_row` **over-reporting** because rows once
+carried formatting. Row numbers it reports are the real ones in the file.
+
+For heavy analysis load with pandas instead; for anything with an awkward
+layout, this script first.
 
 ## Writing
 
 ```python
 from openpyxl import Workbook
-from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
-from openpyxl.utils import get_column_letter
+from openpyxl.styles import Font, PatternFill, Alignment
 
 wb = Workbook()
 ws = wb.active
 ws.title = 'Revenue'
-
-headers = ['Region', 'Q3', 'Q4', 'Growth']
-ws.append(headers)
+ws.append(['Region', 'Q3', 'Q4', 'Growth'])
 for c in ws[1]:
     c.font = Font(bold=True, color='FFFFFF')
     c.fill = PatternFill('solid', fgColor='4472C4')
@@ -62,15 +72,11 @@ ws.freeze_panes = 'A2'
 wb.save('report.xlsx')
 ```
 
-Write formulas as strings starting with `=`. openpyxl does NOT evaluate them —
-the value appears when Excel opens the file. If the user needs the number
-itself, compute it in Python and write the number.
+## Number formats decide whether the file is usable
 
-## Number formats matter
-
-A date written as a string sorts alphabetically and breaks filters. Write real
-`datetime` objects and set `number_format`. Money: `'#,##0.00'`. Percent:
-`'0.0%'` — and store `0.12`, not `12`, or Excel shows 1200%.
+A date written as a string sorts alphabetically and breaks every filter — write
+real `datetime` objects and set a format. Money: `'#,##0.00'`. Percent:
+`'0.0%'` **and store `0.12`, not `12`**, or Excel displays 1200%.
 
 ## Charts
 
@@ -78,36 +84,32 @@ A date written as a string sorts alphabetically and breaks filters. Write real
 from openpyxl.chart import BarChart, Reference
 ch = BarChart()
 ch.title = 'Revenue by region'
-data = Reference(ws, min_col=2, max_col=3, min_row=1, max_row=ws.max_row)
-cats = Reference(ws, min_col=1, min_row=2, max_row=ws.max_row)
-ch.add_data(data, titles_from_data=True)
-ch.set_categories(cats)
+ch.add_data(Reference(ws, min_col=2, max_col=3, min_row=1, max_row=ws.max_row),
+            titles_from_data=True)
+ch.set_categories(Reference(ws, min_col=1, min_row=2, max_row=ws.max_row))
 ws.add_chart(ch, 'F2')
 ```
 
-## Large data
+## Large files
 
-Above ~50k rows use `Workbook(write_only=True)` and append rows — the normal
-mode holds every cell in memory. To READ a big file use
-`load_workbook(read_only=True)`.
+Above ~50k rows write with `Workbook(write_only=True)` and read with
+`load_workbook(read_only=True)` — normal mode holds every cell in memory.
 
-## Limits
+## Limits — say these instead of pretending
 
-Pivot tables, macros and conditional-formatting rules beyond the basics are not
-round-tripped: opening and re-saving a workbook that contains them can drop
-them. If the source has pivots or VBA, say so before editing it in place.
+- **openpyxl does not calculate.** A formula you write has no value until Excel
+  opens the file.
+- **Pivot tables, macros and some conditional formatting are not round-tripped**
+  — opening and re-saving a workbook can drop them. If the source has pivots or
+  VBA, say so before editing it in place.
+- **Column widths are approximate**; Excel's units are not pixels.
 
 ## Verify before claiming success
 
-A file that exists is not a file that is correct. After writing one, reopen it
-and check the content, not just the size:
-
 ```python
-import os
-p = 'report.xlsx'
-assert os.path.exists(p) and os.path.getsize(p) > 1000, 'file missing or trivial'
-print('OK', os.path.getsize(p), 'bytes')
+import openpyxl
+wb = openpyxl.load_workbook('report.xlsx')
+ws = wb['Revenue']
+print(ws.max_row, 'rows,', ws.max_column, 'cols')
+assert ws['A1'].value == 'Region', 'header missing'
 ```
-
-If generation failed, report the real error. Never quietly deliver a different
-format than the one asked for — say what happened and offer the fallback.
