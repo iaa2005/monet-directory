@@ -20,7 +20,22 @@ matplotlib works in every engine. Save to PNG; the file persists in the working
 directory and is attached to the conversation automatically, so it can be
 embedded into a .docx, .pptx or .pdf in a later call.
 
-## Baseline
+## Rendering from a CSV — use the script
+
+```
+python scripts/make_chart.py data.csv --x region --y revenue --kind bar -o out.png
+python scripts/make_chart.py data.csv --x month --y sales --kind line --keep-order
+```
+
+It applies the rules below instead of leaving them to be remembered: bar axes
+start at zero, bars are sorted by value (`--keep-order` when the order carries
+meaning, e.g. months), values are labelled directly on the bars rather than via
+a legend, spines are trimmed, duplicate categories are summed, non-numeric rows
+are reported rather than dropped in silence, and the font has Cyrillic glyphs.
+
+Then LOOK at the file. Overlapping labels are only visible to the eye.
+
+## Baseline (writing it yourself)
 
 ```python
 import matplotlib
