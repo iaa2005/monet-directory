@@ -3,8 +3,8 @@
     "id": "monet-skills",
     "kind": "github",
     "name": "Monet Skills",
-    "repo": "iaa2005/monet-skills",
-    "description": "The project's own set of skills."
+    "repo": "iaa2005/monet-directory/skills",
+    "description": "The project's own set of skills, in this repository."
   },
   {
     "id": "anthropic-skills",

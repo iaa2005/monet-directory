@@ -1,9 +1,41 @@
-# monet-connectors
+# monet-directory
 
-The community connector catalog for **Code Monet** (the desktop app at
-[iaa2005/monet](https://github.com/iaa2005/monet)). The app's **Settings →
-Connectors → Store** section reads this repository directly — merging a PR
-here ships a connector to every user, no app update involved.
+Everything **Code Monet** (the desktop app at
+[iaa2005/monet](https://github.com/iaa2005/monet)) fetches at runtime, in one
+place: connectors, skills, and the catalogs pointing at other people's
+repositories. The app reads this repository directly — merging a PR here ships
+to every user, no app update involved.
+
+It replaces `monet-connectors` and `monet-skills`. Both histories were merged
+into it, so their commits live on here.
+
+```
+index.json                      ← connector catalog the app lists
+connectors/<id>/manifest.json   ← connector manifests (data, never code)
+connectors/<id>/icon.svg        ← optional
+skills/<name>/SKILL.md          ← the skills themselves
+skill-sources.json              ← where else to look for skills
+schema.json                     ← JSON Schema for a connector manifest
+```
+
+## Skills (`skills/`)
+
+Each folder under `skills/` is one skill: a `SKILL.md` saying when it applies
+and what to do, plus any files it ships. Installed from **Directory → Skills**.
+
+`SKILL.md` starts with frontmatter the store reads:
+
+```markdown
+---
+name: my-skill
+description: One line — this is what the agent matches on, so say WHEN it applies.
+---
+
+Body: what to do, in the order to do it.
+```
+
+Keep it short and imperative. A skill is loaded into a live context, so every
+paragraph costs tokens on the turn it is used.
 
 ## How it works
 
@@ -18,7 +50,7 @@ connectors/<id>/manifest.json  ← the full manifest
 connectors/<id>/icon.svg       ← optional (inline SVG, viewBox, no scripts)
 ```
 
-The app fetches `raw.githubusercontent.com/iaa2005/monet-connectors/main/…`.
+The app fetches `raw.githubusercontent.com/iaa2005/monet-directory/main/…`.
 
 ## Adding a connector (PR checklist)
 
@@ -65,7 +97,7 @@ offers these — it never adds one on its own.
 ```json
 [
   { "id": "monet-skills", "kind": "github", "name": "Monet Skills",
-    "repo": "iaa2005/monet-skills", "description": "…" },
+    "repo": "iaa2005/monet-directory/skills", "description": "…" },
   { "id": "skillsdirectory", "kind": "registry", "name": "Skills Directory",
     "api": "https://www.skillsdirectory.com/api/registry",
     "homepage": "https://www.skillsdirectory.com", "description": "…" }
@@ -138,3 +170,7 @@ notes beyond the schema:
 Permissions are not declared here: every action gets the app's standard
 matrix (reads allow, writes ask, destructive ask) and the user tunes it in
 Settings.
+
+## License
+
+MIT — see LICENSE.
