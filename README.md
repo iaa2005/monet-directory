@@ -52,6 +52,41 @@ The app fetches `raw.githubusercontent.com/iaa2005/monet-connectors/main/…`.
    first", scopes to enable, and so on. The error hints (`authHint`) are
    what a user sees on a 401 — make them name what is actually checkable.
 
+## Skill sources (`skill-sources.json`)
+
+The same repository also carries the **skill source catalog** the app shows
+under **Directory → Skills → Suggested sources**. Adding a source for every
+user is an edit here and a merge — no app update.
+
+A source is a *place to look for skills*, not code. Installing from one still
+downloads a skill folder through the app's ordinary path, and the app only
+offers these — it never adds one on its own.
+
+```json
+[
+  { "id": "monet-skills", "kind": "github", "name": "Monet Skills",
+    "repo": "iaa2005/monet-skills", "description": "…" },
+  { "id": "skillsdirectory", "kind": "registry", "name": "Skills Directory",
+    "api": "https://www.skillsdirectory.com/api/registry",
+    "homepage": "https://www.skillsdirectory.com", "description": "…" }
+]
+```
+
+- `id` — kebab-case, same rules as a connector id, stable once shipped.
+- `kind: "github"` — needs `repo` as `owner/name`. The app lists every folder
+  in it containing a `SKILL.md`.
+- `kind: "registry"` — needs an **https** `api`. A registry indexes other
+  people's repositories and is paged, not listed; only
+  `skillsdirectory.com` is understood today.
+
+The app drops any row it could not use — a `github` entry without a `repo`,
+a `registry` entry whose `api` is missing or plain `http` — rather than
+showing a source that fails the moment it is clicked. One bad row does not
+discard the rest.
+
+Verify a source before adding it, the same way endpoints are verified above:
+the repo must exist and actually contain `SKILL.md` files.
+
 ## What a manifest can and cannot do
 
 | can | cannot |
