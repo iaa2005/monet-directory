@@ -119,6 +119,36 @@ discard the rest.
 Verify a source before adding it, the same way endpoints are verified above:
 the repo must exist and actually contain `SKILL.md` files.
 
+## MCP registries (`mcp-sources.json`)
+
+Where **Directory → MCP** looks for servers. The official registry used to be
+a constant in the app; it is a row here now, so another registry is a JSON
+edit and a merge.
+
+```json
+[
+  { "id": "modelcontextprotocol", "name": "MCP Registry",
+    "api": "https://registry.modelcontextprotocol.io/v0/servers",
+    "format": "mcp-registry-v0",
+    "homepage": "https://registry.modelcontextprotocol.io" }
+]
+```
+
+- `api` — the full endpoint, **https** only. The app queries it and turns the
+  answers into command lines shown to the user.
+- `format` — which response schema it speaks. Only **`mcp-registry-v0`** is
+  understood: the official registry's `/v0/servers` shape, which any
+  self-hosted instance of that project also serves. A registry with its own
+  schema needs app code first; listed here before that exists, it would be a
+  source that fails on its first search, so unknown formats are dropped.
+
+Nothing is installed from a registry. The app hands the suggestion to the
+ordinary Add-connector form, where the command line is read and the user
+supplies their own secrets.
+
+The official registry is searched whether or not this file lists it — a
+catalog that is missing, empty or malformed must not turn MCP search off.
+
 ## What a manifest can and cannot do
 
 | can | cannot |

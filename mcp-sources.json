@@ -1,0 +1,10 @@
+[
+  {
+    "id": "modelcontextprotocol",
+    "name": "MCP Registry",
+    "api": "https://registry.modelcontextprotocol.io/v0/servers",
+    "format": "mcp-registry-v0",
+    "homepage": "https://registry.modelcontextprotocol.io",
+    "description": "The official Model Context Protocol registry."
+  }
+]
