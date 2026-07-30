@@ -3,6 +3,7 @@
   "json.schemas": [
     { "fileMatch": ["/skill-sources.json"], "url": "./skill-sources.schema.json" },
     { "fileMatch": ["/mcp-sources.json"], "url": "./mcp-sources.schema.json" },
-    { "fileMatch": ["/connectors/*/manifest.json"], "url": "./schema.json" }
+    { "fileMatch": ["/connectors/*/manifest.json"], "url": "./schema.json" },
+    { "fileMatch": ["/directory-config.json"], "url": "./directory-config.schema.json" }
   ]
 }

@@ -1,0 +1,22 @@
+{
+  "skillCategories": [
+    "ai-agents",
+    "blockchain",
+    "business",
+    "code-quality",
+    "content-marketing",
+    "data",
+    "databases",
+    "design",
+    "development",
+    "devops",
+    "documentation",
+    "education",
+    "research",
+    "security",
+    "testing",
+    "tools"
+  ],
+  "registryPageSize": 100,
+  "maxPerRepo": 3
+}
