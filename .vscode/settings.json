@@ -5,6 +5,7 @@
     { "fileMatch": ["/mcp-sources.json"], "url": "./mcp-sources.schema.json" },
     { "fileMatch": ["/connectors/*/manifest.json"], "url": "./schema.json" },
     { "fileMatch": ["/directory-config.json"], "url": "./directory-config.schema.json" },
-    { "fileMatch": ["/skill-audit-rules.json"], "url": "./skill-audit-rules.schema.json" }
+    { "fileMatch": ["/skill-audit-rules.json"], "url": "./skill-audit-rules.schema.json" },
+    { "fileMatch": ["/agent-folders.json"], "url": "./agent-folders.schema.json" }
   ]
 }

@@ -149,6 +149,32 @@ supplies their own secrets.
 The official registry is searched whether or not this file lists it — a
 catalog that is missing, empty or malformed must not turn MCP search off.
 
+## Agent folders (`agent-folders.json`)
+
+Repositories increasingly ship the same skill once per agent.
+`pbakaus/impeccable` publishes **fifteen** copies — `.agents/`, `.claude/`,
+`.cursor/`, `.gemini/`, `.github/`, `.grok/`, `.kiro/`, `.opencode/`, `.pi/`,
+`.qoder/`, `.rovodev/`, `.trae/`, `.trae-cn/`, `.vibe/`, `plugin/` — and they are
+not duplicates: fourteen distinct files, each writing its own folder into the
+instructions (`node .cursor/skills/impeccable/scripts/context.mjs`).
+
+This file says which folder belongs to which agent, so the app can show
+"Trae CN" instead of `.trae-cn`, with that project's mark. Six of those fifteen
+appear on no published list of coding agents, and more will come — hence a file
+rather than a release.
+
+```json
+{ "id": "qwen-code", "label": "Qwen Code", "dir": ".qwen" }
+```
+
+`dir` is one top-level dot-folder, not a path. `id` also picks the icon; an id
+the app has no mark for falls back to the label's first letter, which is fine.
+
+The app ships its own list and this **adds** to it. An entry for a folder the app
+already knows is dropped, and every entry here ranks **below** every built-in — so
+nothing published can make the app prefer another agent's copy of a skill over
+the one that actually runs here.
+
 ## Audit rules (`skill-audit-rules.json`)
 
 Before a skill is installed, the app reads its files and checks them: `curl`
@@ -203,6 +229,7 @@ skill-sources.schema.json       ← skill-sources.json
 mcp-sources.schema.json         ← mcp-sources.json
 directory-config.schema.json    ← directory-config.json
 skill-audit-rules.schema.json   ← skill-audit-rules.json
+agent-folders.schema.json       ← agent-folders.json
 ```
 
 `skill-sources.json` and `mcp-sources.json` are top-level arrays, which cannot

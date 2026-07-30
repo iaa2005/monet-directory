@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/iaa2005/monet-directory/main/agent-folders.schema.json",
+  "title": "Coding-agent folders",
+  "description": "Which top-level folder in a repository belongs to which coding agent. Repositories increasingly ship the same skill once per agent — pbakaus/impeccable publishes fifteen copies — and this file lets Code Monet name them ('Trae CN' rather than '.trae-cn') and show the right mark. The app ships its own list; this ADDS to it. An entry for a folder the app already knows is dropped, and every entry here ranks BELOW every built-in, so nothing published can make the app prefer another agent's copy of a skill over the one that works.",
+  "type": ["array", "object"],
+  "oneOf": [
+    { "type": "array", "items": { "$ref": "#/definitions/agent" } },
+    {
+      "type": "object",
+      "required": ["agents"],
+      "properties": {
+        "agents": { "type": "array", "items": { "$ref": "#/definitions/agent" } }
+      },
+      "additionalProperties": false
+    }
+  ],
+  "definitions": {
+    "agent": {
+      "type": "object",
+      "required": ["id", "label", "dir"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Kebab-case identifier. Also selects the built-in icon: an id the app has no mark for falls back to the label's first letter, which is fine.",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "label": {
+          "type": "string",
+          "description": "What the agent is called, as its own project spells it.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "dir": {
+          "type": "string",
+          "description": "The single top-level dot-folder the agent reads, e.g. '.trae-cn'. Not a path: no slashes, no traversal. Only ever compared with the first segment of a path inside a repository.",
+          "pattern": "^\\.[a-zA-Z0-9][a-zA-Z0-9._-]{0,38}$"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

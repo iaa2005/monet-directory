@@ -1,0 +1,12 @@
+{
+  "$schema": "./agent-folders.schema.json",
+  "agents": [
+    { "id": "aider", "label": "Aider", "dir": ".aider" },
+    { "id": "continue", "label": "Continue", "dir": ".continue" },
+    { "id": "cody", "label": "Cody", "dir": ".cody" },
+    { "id": "junie", "label": "Junie", "dir": ".junie" },
+    { "id": "qwen-code", "label": "Qwen Code", "dir": ".qwen" },
+    { "id": "warp", "label": "Warp", "dir": ".warp" },
+    { "id": "zencoder", "label": "Zencoder", "dir": ".zencoder" }
+  ]
+}
