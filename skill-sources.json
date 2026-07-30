@@ -20,6 +20,6 @@
     "name": "Claude Marketplaces",
     "api": "https://claudemarketplaces.com/api/skills",
     "homepage": "https://claudemarketplaces.com",
-    "description": "23,472 community skills. Publishes the path inside each repo, so installs are exact."
+    "description": "23,472 community skills. Indexes GitHub; the folder inside each repo is resolved on install."
   }
 ]
