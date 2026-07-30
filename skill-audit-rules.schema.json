@@ -1,0 +1,71 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/iaa2005/monet-directory/main/skill-audit-rules.schema.json",
+  "title": "Monet skill audit rules",
+  "description": "Extra patterns for the audit Code Monet runs on a skill's files before installing it. These are ADDED to the app's built-in rules; nothing here can switch a built-in off, so a mistake in this file can make the audit noisier but never blinder. Rules match LITERAL strings, not regular expressions: a regex from the network cannot be timed out (a JavaScript regex cannot be interrupted mid-match), and one pathological pattern would freeze the app. Literal matching is linear.",
+  "type": ["array", "object"],
+  "oneOf": [
+    { "type": "array", "items": { "$ref": "#/definitions/rule" } },
+    {
+      "type": "object",
+      "required": ["rules"],
+      "properties": {
+        "rules": { "type": "array", "items": { "$ref": "#/definitions/rule" } }
+      },
+      "additionalProperties": false
+    }
+  ],
+  "definitions": {
+    "rule": {
+      "type": "object",
+      "required": ["id", "category", "severity", "detail", "allOf"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Kebab-case identifier, used when reporting a rejected rule.",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "category": {
+          "description": "One of the categories the app knows. An unknown category is rejected rather than shown as itself, because the UI has a heading for each.",
+          "enum": [
+            "remote_code_execution",
+            "external_download",
+            "credential_access",
+            "exfiltration",
+            "destructive_command",
+            "obfuscation",
+            "prompt_injection"
+          ]
+        },
+        "severity": {
+          "description": "high earns an extra confirmation click before install. Use it for something you would stop for yourself.",
+          "enum": ["high", "medium", "low"]
+        },
+        "detail": {
+          "type": "string",
+          "description": "One sentence saying what was seen, not what it might mean. Shown under the heading.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "allOf": {
+          "type": "array",
+          "description": "Every one of these must appear on the SAME line, case-insensitively. A line is the unit — two literals on two lines do not match.",
+          "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "minItems": 1,
+          "maxItems": 8
+        },
+        "noneOf": {
+          "type": "array",
+          "description": "If any of these is on the line, the rule does not fire. For carving out the innocent case a rule would otherwise hit — e.g. allOf [\"curl\", \"http\"] with noneOf [\"github.com\"].",
+          "items": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "maxItems": 8
+        },
+        "notWhenQuoted": {
+          "type": "boolean",
+          "description": "Skip the match when it sits inside quotes or backticks. For phrase rules: measured on real skills, the ones flagged for prompt injection were DEFENDING against it, quoting the phrase they reject. A quoted phrase is being named, not said."
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

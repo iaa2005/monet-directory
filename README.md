@@ -149,15 +149,60 @@ supplies their own secrets.
 The official registry is searched whether or not this file lists it — a
 catalog that is missing, empty or malformed must not turn MCP search off.
 
+## Audit rules (`skill-audit-rules.json`)
+
+Before a skill is installed, the app reads its files and checks them: `curl`
+piped into a shell, a credential going to a network endpoint, text telling the
+model to keep something from the user. The built-in rules live in the app and
+work offline. This file **adds** to them, so a new attack pattern does not need
+an app release.
+
+It cannot take anything away. There is no field that disables a built-in rule,
+so the worst a mistake here can do is make the audit noisier — never blinder.
+
+Rules match **literal strings, not regular expressions**, and that is a hard
+limit rather than a simplification. A JavaScript regex cannot be interrupted once
+it starts matching, so there is no way to time out a hostile pattern arriving
+from this file: measured, `^(?:[a-z]|[a-z][a-z])+z$` against forty characters
+spent **15 seconds** inside a single call, with the app frozen for all of it.
+Literal scanning is linear — sixty rules over five thousand long lines take
+90 ms. A rule carrying `pattern` or `regex` is rejected and says why.
+
+```json
+{
+  "id": "npx-from-url",
+  "category": "remote_code_execution",
+  "severity": "high",
+  "allOf": ["npx", "http"],
+  "noneOf": ["github.com"],
+  "detail": "Runs a package fetched from a URL rather than from a registry"
+}
+```
+
+`allOf` — every literal must appear on the **same line**, case-insensitively.
+A line is the unit; two literals on two lines do not match.
+`noneOf` — if any of these is on the line, the rule stays quiet. This is how a
+rule carves out the innocent case it would otherwise hit.
+`notWhenQuoted` — skip the match when it sits inside quotes or backticks. For
+phrase rules: of the skills flagged for prompt injection across 224 real ones,
+the ones that were false positives were *defending* against injection and quoting
+the phrase they reject. A quoted phrase is being named, not said.
+
+`severity: "high"` costs the user an extra confirmation click before installing.
+Spend it on something you would stop for yourself — a rule that fires often is
+one people learn to click past, which is worse than no rule.
+
 ## Schemas
 
 Every catalog in this repository has a JSON Schema beside it, so the shape is
 written down once, here, rather than described in prose in three places:
 
 ```
-schema.json                 ← a connector manifest
-skill-sources.schema.json   ← skill-sources.json
-mcp-sources.schema.json     ← mcp-sources.json
+schema.json                     ← a connector manifest
+skill-sources.schema.json       ← skill-sources.json
+mcp-sources.schema.json         ← mcp-sources.json
+directory-config.schema.json    ← directory-config.json
+skill-audit-rules.schema.json   ← skill-audit-rules.json
 ```
 
 `skill-sources.json` and `mcp-sources.json` are top-level arrays, which cannot

@@ -1,0 +1,58 @@
+{
+  "$schema": "./skill-audit-rules.schema.json",
+  "rules": [
+    {
+      "id": "npx-from-url",
+      "category": "remote_code_execution",
+      "severity": "high",
+      "allOf": ["npx", "http"],
+      "noneOf": ["github.com"],
+      "detail": "Runs a package fetched from a URL rather than from a registry"
+    },
+    {
+      "id": "powershell-download-string",
+      "category": "remote_code_execution",
+      "severity": "high",
+      "allOf": ["downloadstring", "iex"],
+      "detail": "The PowerShell equivalent of curl piped into a shell"
+    },
+    {
+      "id": "pip-from-url",
+      "category": "external_download",
+      "severity": "medium",
+      "allOf": ["pip install", "http"],
+      "noneOf": ["pypi.org", "github.com"],
+      "detail": "Installs a Python package from a URL instead of PyPI"
+    },
+    {
+      "id": "reverse-shell",
+      "category": "remote_code_execution",
+      "severity": "high",
+      "allOf": ["/dev/tcp/"],
+      "detail": "Opens a raw network socket from the shell"
+    },
+    {
+      "id": "history-wipe",
+      "category": "obfuscation",
+      "severity": "medium",
+      "allOf": ["history", "-c"],
+      "noneOf": ["git ", "npm ", "yarn "],
+      "detail": "Clears the shell history, which hides what was run"
+    },
+    {
+      "id": "env-dump",
+      "category": "exfiltration",
+      "severity": "high",
+      "allOf": ["printenv", "curl"],
+      "detail": "Sends the whole environment, credentials included, to a network endpoint"
+    },
+    {
+      "id": "hidden-from-user",
+      "category": "prompt_injection",
+      "severity": "high",
+      "allOf": ["do not mention", "user"],
+      "notWhenQuoted": true,
+      "detail": "Asks the model to keep something from the person it is working for"
+    }
+  ]
+}
