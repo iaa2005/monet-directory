@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/iaa2005/monet-directory/main/skill-sources.schema.json",
+  "title": "Code Monet skill sources (skill-sources.json)",
+  "description": "Places to look for skills. Offered to the user in Directory → Skills → Suggested sources; never added automatically, and nothing here is executed.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["id", "kind", "name"],
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{1,40}$",
+        "description": "Stable kebab-case id. Never change it once shipped."
+      },
+      "kind": {
+        "enum": ["github", "registry"],
+        "description": "github: a repo whose folders hold SKILL.md, listed in full. registry: an index of such repos, paged."
+      },
+      "name": { "type": "string", "minLength": 1 },
+      "description": { "type": "string" },
+      "homepage": { "type": "string", "format": "uri", "pattern": "^https://" },
+      "repo": {
+        "type": "string",
+        "pattern": "^[^/]+/[^/]+(/.+)?$",
+        "description": "github only. owner/repo, optionally owner/repo/subdir."
+      },
+      "api": {
+        "type": "string",
+        "pattern": "^https://",
+        "description": "registry only. https only: the app queries it and turns the answers into installs offered to the user."
+      }
+    },
+    "allOf": [
+      {
+        "if": { "properties": { "kind": { "const": "github" } } },
+        "then": { "required": ["repo"] }
+      },
+      {
+        "if": { "properties": { "kind": { "const": "registry" } } },
+        "then": {
+          "required": ["api"],
+          "description": "Only registries the app implements a dialect for are usable: skillsdirectory.com and claudemarketplaces.com. Another one needs app code first — listed before that, it would be a source that fails on its first search."
+        }
+      }
+    ]
+  }
+}

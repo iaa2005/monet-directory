@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/iaa2005/monet-directory/main/mcp-sources.schema.json",
+  "title": "Code Monet MCP registries (mcp-sources.json)",
+  "description": "Registries Directory → MCP searches for servers. Nothing is installed from one: the app hands a suggestion to the Add-connector form, where the user reads the command line and supplies their own secrets.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["id", "name", "api", "format"],
+    "additionalProperties": false,
+    "properties": {
+      "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,40}$" },
+      "name": { "type": "string", "minLength": 1 },
+      "description": { "type": "string" },
+      "homepage": { "type": "string", "pattern": "^https://" },
+      "api": {
+        "type": "string",
+        "pattern": "^https://",
+        "description": "Full endpoint, https only."
+      },
+      "format": {
+        "enum": ["mcp-registry-v0"],
+        "description": "Which response schema it speaks. mcp-registry-v0 is the official registry's /v0/servers shape, which self-hosted instances of that project also serve. An unknown format is dropped rather than queried — guessing means turning a stranger's response into a command line put in front of the user."
+      }
+    }
+  }
+}

@@ -149,6 +149,31 @@ supplies their own secrets.
 The official registry is searched whether or not this file lists it — a
 catalog that is missing, empty or malformed must not turn MCP search off.
 
+## Schemas
+
+Every catalog in this repository has a JSON Schema beside it, so the shape is
+written down once, here, rather than described in prose in three places:
+
+```
+schema.json                 ← a connector manifest
+skill-sources.schema.json   ← skill-sources.json
+mcp-sources.schema.json     ← mcp-sources.json
+```
+
+`skill-sources.json` and `mcp-sources.json` are top-level arrays, which cannot
+carry an inline `$schema` key, so `.vscode/settings.json` binds them — an editor
+validates them as they are typed.
+
+What a schema here does **not** do: replace the app's own checks. The app reads
+these files over the network and must validate what arrives; it cannot take the
+schema's word for it when the schema comes from the same place as the data. The
+schema is for whoever edits the file. The app's parsing is the boundary.
+
+Nor can a schema teach the app a new dialect. `format` is an enum of the
+response schemas the app implements — adding a value here does not make the code
+able to read that registry, and a source the app cannot read is dropped rather
+than queried.
+
 ## What a manifest can and cannot do
 
 | can | cannot |

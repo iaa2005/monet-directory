@@ -1,0 +1,8 @@
+{
+  "//": "The catalogs are top-level ARRAYS, so they cannot carry an inline $schema key. Bound here instead, so an editor validates them as they are typed.",
+  "json.schemas": [
+    { "fileMatch": ["/skill-sources.json"], "url": "./skill-sources.schema.json" },
+    { "fileMatch": ["/mcp-sources.json"], "url": "./mcp-sources.schema.json" },
+    { "fileMatch": ["/connectors/*/manifest.json"], "url": "./schema.json" }
+  ]
+}
