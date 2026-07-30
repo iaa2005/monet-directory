@@ -13,5 +13,13 @@
     "api": "https://www.skillsdirectory.com/api/registry",
     "homepage": "https://www.skillsdirectory.com",
     "description": "~97,000 community skills. Indexes GitHub — the files live in each entry's own repository."
+  },
+  {
+    "id": "claudemarketplaces",
+    "kind": "registry",
+    "name": "Claude Marketplaces",
+    "api": "https://claudemarketplaces.com/api/skills",
+    "homepage": "https://claudemarketplaces.com",
+    "description": "23,472 community skills. Publishes the path inside each repo, so installs are exact."
   }
 ]
