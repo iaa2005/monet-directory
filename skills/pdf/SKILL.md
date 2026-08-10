@@ -1,130 +1,199 @@
 ---
 name: pdf
-description: Use when reading, creating, merging, splitting or filling PDFs — extracting text or tables, combining files, rotating or watermarking pages, filling a fillable form, or producing a PDF report.
+description: Professional PDF solution. Create PDFs using HTML+Paged.js (academic papers, reports, documents). Process existing PDFs using Python (read, extract, merge, split, fill forms). Supports KaTeX math formulas, Mermaid diagrams, three-line tables, citations, and other academic elements. Also use this skill when user explicitly requests LaTeX (.tex) or native LaTeX compilation.
 ---
 
-Run the scripts in `scripts/` rather than rewriting them inline. `reference.md`
-covers overlaying text on a flat PDF, locating anchors, tables without ruling
-lines, watermarks, rendering pages to images, metadata and encryption.
+## Route Selection
 
-## Always inspect first
+| Route | Trigger | Route File |
+|-------|---------|------------|
+| **HTML** (default) | All PDF creation requests | `routes/html.md` |
+| **LaTeX** | User explicitly requests LaTeX, .tex, or Tectonic | `routes/latex.md` |
+| **Process** | Work with existing PDFs (extract, merge, fill forms, etc.) | `routes/process.md` |
 
-A PDF hides the two things that decide your whole approach: whether there is a
-text layer at all, and whether it has form fields.
+**Default to HTML.** Only use LaTeX route when user explicitly requests it.
 
-```
-python scripts/inspect_pdf.py file.pdf
-```
+### MANDATORY: Read Route File Before Implementation
 
-Reports pages, encryption, metadata, extractable text with a sample, form field
-names and types, and page geometry. It distinguishes a **scan** (image with no
-text) from a merely sparse page, because that difference decides everything.
+<system-reminder>
+You MUST read the corresponding route file before writing ANY code.
+Route files contain critical implementation details NOT duplicated here.
+Skipping this step leads to incorrect output (wrong scripts, missing CSS, broken layouts).
+</system-reminder>
 
-> If the text layer is empty, the pages are images. There is nothing to
-> extract. Say so and offer OCR — never report a scanned document as blank.
+**Before implementation, you MUST:**
+1. Determine the route (HTML / LaTeX / Process)
+2. **Read the route file** (`routes/html.md`, `routes/latex.md`, or `routes/process.md`)
+3. Only then proceed with implementation
 
-## Filling a form
+This file (SKILL.md) contains constraints and principles. Route files contain **how-to details**.
 
-```
-python scripts/fill_form.py form.pdf --list                 # field names first
-python scripts/fill_form.py form.pdf out.pdf --set name="Ivan" --set city="Moscow"
-python scripts/fill_form.py form.pdf out.pdf --json values.json
-```
+### Decision Rules
 
-Why a script and not three lines: a filled form that opens **blank** is the
-classic outcome. Field values and the drawn appearance are separate things in
-the format, so the file needs `NeedAppearances` set or several viewers (Chrome
-included) render nothing. The script sets it, writes both to the pages and the
-AcroForm root, reads the file back to verify the values stuck, and refuses
-unknown field names instead of silently doing nothing.
+#### Route Selection
+| User Says | Route |
+|-----------|-------|
+| "Create a PDF", "Make a report", "Write a paper" | HTML |
+| "Use LaTeX", "Compile .tex", "Use Tectonic" | LaTeX |
+| "Extract text from PDF", "Merge these PDFs", "Fill this form" | Process |
 
-It also warns when a value contains non-Latin-1 characters: form fonts are
-usually Helvetica, so Cyrillic is stored correctly but **drawn as garbage**.
-Software sees the right value, a human sees boxes.
+#### Cover Style Selection (HTML Route)
+| Context | Style |
+|---------|-------|
+| Academic paper, thesis, formal coursework | **Minimal** (white, centered, no decoration) |
+| Reports, proposals, professional documents | **Designed** (choose from style reference in html.md) |
+| Uncertain | Default to **Designed** — plain text cover = mediocre |
 
-## Extracting text and tables
+**Key principle**: Cover background separates "acceptable" from "impressive". See html.md for 11 style options.
 
-```python
-import pypdf
-r = pypdf.PdfReader('in.pdf')
-text = '\n'.join(p.extract_text() or '' for p in r.pages)
-```
+#### Citation Format Selection
+| Document Language | Format |
+|-------------------|--------|
+| Chinese | GB/T 7714 (use [J][M][D] identifiers) |
+| English | APA |
+| Mixed | Chinese refs → GB/T 7714, English refs → APA |
 
-`extract_text()` flattens tables into ragged lines. For real tables use
-`pdfplumber` where it is available:
+---
 
-```python
-import pdfplumber
-with pdfplumber.open('in.pdf') as pdf:
-    for t in pdf.pages[0].extract_tables():
-        for row in t:
-            print(row)
-```
+## Quick Start
 
-Always show the user a sample of what you parsed before computing on it —
-silently misaligned columns is the classic failure here.
+**Use the unified CLI for all operations:**
 
-## Merging, splitting, rotating
+```bash
+# Check environment (JSON output, exit code 0=ok, 2=missing deps)
+./scripts/pdf.sh check
 
-```python
-w = pypdf.PdfWriter()
-for f in ['a.pdf', 'b.pdf']:
-    w.append(f)
-w.write('merged.pdf')
+# Auto-fix missing dependencies (idempotent, safe to run multiple times)
+./scripts/pdf.sh fix
 
-r = pypdf.PdfReader('in.pdf')
-w = pypdf.PdfWriter()
-for p in r.pages[2:5]:
-    w.add_page(p)
-w.write('pages3-5.pdf')
+# Convert HTML to PDF
+./scripts/pdf.sh html input.html --output output.pdf
 
-page.rotate(90)          # multiples of 90 only
+# Compile LaTeX to PDF
+./scripts/pdf.sh latex input.tex --output output.pdf
 ```
 
-## Creating a PDF
+**Exit codes:**
+- `0` = success
+- `1` = usage error
+- `2` = dependency missing (run `pdf.sh fix`)
+- `3` = runtime error
 
-Engine decides the tool — read the first line of the RunPython description:
+**Dependencies by route:**
+- **HTML route**: Node.js, Playwright, Chromium
+- **Process route**: Python 3, pikepdf, pdfplumber
+- **LaTeX route**: Tectonic
 
-- **PYODIDE** — `fpdf2`. Its core fonts are Latin-1: for Cyrillic you MUST
-  embed a Unicode TTF or the text becomes garbage.
+---
 
-```python
-from fpdf import FPDF
-pdf = FPDF()
-pdf.add_font('DejaVu', '', 'DejaVuSans.ttf')
-pdf.set_font('DejaVu', size=12)
-pdf.add_page()
-pdf.multi_cell(0, 8, 'Отчёт за квартал')
-pdf.output('report.pdf')
+## Core Constraints (Must Follow)
+
+### 1. Output Language
+**Output language must match user's query language.**
+- User writes in Chinese → PDF content in Chinese
+- User writes in English → PDF content in English
+- User explicitly specifies language → Follow user's specification
+
+### 2. Word Count and Page Constraints
+- Strictly follow user-specified word/page count requirements
+- Do not arbitrarily inflate content length
+
+### 3. Citation and Search Standards
+
+#### CRITICAL: Search Before Writing
+**DO NOT fabricate information. When in doubt, SEARCH.**
+
+If content involves ANY of these, you **MUST search FIRST** before writing:
+- Statistics, numbers, percentages, rankings
+- Policies, regulations, laws, standards
+- Academic research, theories, methodologies
+- Current events, recent developments
+- **Anything you're not 100% certain about**
+
+<system-reminder>
+Never proceed with writing if you need statistics, research data, or policy information without searching first.
+Making up facts is strictly prohibited. When uncertain, search.
+</system-reminder>
+
+#### When Search is Required
+| Scenario | Search? | Notes |
+|----------|---------|-------|
+| Statistics, data | **Required** | e.g., "2024 employment rate" |
+| Policies, regulations | **Required** | e.g., "startup subsidies" |
+| Research, papers | **Required** | e.g., "effectiveness of method X" |
+| Time-sensitive content | **Required** | Information after knowledge cutoff |
+| **Uncertain facts** | **Required** | If unsure, always search |
+| Common knowledge | Not needed | e.g., "water boils at 100°C" |
+
+**Search workflow**:
+1. Identify facts/data requiring verification
+2. Search for authentic sources
+3. If results insufficient, **iterate search** until reliable info obtained
+4. Include real sources in references
+5. **If search fails repeatedly, tell the user** instead of making up data
+
+#### Citations Must Be Real
+**Fabricating references is prohibited**. All citations must have:
+- Correct author/institution names
+- Accurate titles
+- Verifiable year, journal/source
+
+#### Cross-references (Must Be Clickable)
+```html
+As shown in <a href="#fig-1-1">Figure 1-1</a>...
+From <a href="#eq-2-1">Equation (2-1)</a>...
+See <a href="#sec3">Section 3</a>...
 ```
+**Note**: `id` must be placed at container top (see CSS Counters section in html.md).
 
-- **LOCAL SUBPROCESS** — check for LaTeX first (`shutil.which('pdflatex')`,
-  `'xelatex'`, `'tectonic'`). If present, write `.tex` and run it TWICE — the
-  second pass resolves references and the table of contents. If absent, fall
-  back to fpdf2 and say LaTeX was not found.
-- **PODMAN** — `subprocess.run(['tectonic', 'report.tex'])`; it fetches missing
-  TeX packages itself.
+---
 
-When the user wants something editable, deliver the `.tex` as well — the app
-previews it with highlighting.
+## Content Quality Constraints
 
-## Encryption
+### 1. Word/Page Count Constraints
+**Must strictly follow user-specified word or page count requirements**:
 
-```python
-w.encrypt(user_password='...')
-```
+| User Request | Execution Standard |
+|--------------|-------------------|
+| Specific word count (e.g., "3000 words") | Within ±20%, i.e., 2400-3600 words |
+| Specific page count (e.g., "5 pages") | Exactly equal, last page may be partial |
+| Word count range (e.g., "2000-3000 words") | Must fall within range |
+| No explicit requirement | Infer reasonably by document type; prefer thorough over superficial |
+| Minimum specified (e.g., "more than 5000 words") | No more than 2x, i.e., 5000-10000 words |
 
-Never invent a password, never add protection that was not asked for, and never
-write a password into the chat.
+**Prohibited behaviors**:
+- Arbitrarily shortening content ("concise" is not an excuse)
+- Padding pages with excessive bullet lists (maintain high information density)
+- Exceeding twice the user's requested length
 
-## Verify before claiming success
+**Special case - Resume/CV**:
+- Resume should be **1 page** unless user specifies otherwise
+- Use compact margins: `margin: 1.5cm`
 
-```python
-import pypdf
-r = pypdf.PdfReader('out.pdf')
-print(len(r.pages), 'pages')
-assert (r.pages[0].extract_text() or '').strip(), 'first page has no text'
-```
+### 2. Outline Adherence (Mandatory)
+**When user provides outline**:
+- **Strictly follow** the user-provided outline structure
+- Section titles must match outline (minor wording adjustments OK, no level/order changes)
+- Do not add or remove sections arbitrarily
+- If outline seems problematic, **ask user first** before modifying
 
-For a filled form, reopen it and check `get_fields()` shows your values — the
-script does this for you.
+**When no user outline**:
+- Use standard structures based on document type:
+  - **Academic papers**: IMRaD (Introduction-Methods-Results-Discussion) or Introduction-Literature Review-Methods-Results-Discussion-Conclusion
+  - **Business reports**: Conclusion-first (Executive Summary → Detailed Analysis → Recommendations)
+  - **Technical docs**: Overview → Principles → Usage → Examples → FAQ
+  - **Course assignments**: Follow assignment structure requirements
+- Sections must have logical progression, no disconnects
+
+---
+
+## Tech Stack Overview
+
+| Route | Tools | Purpose |
+|-------|-------|---------|
+| HTML | Playwright + Paged.js | HTML → PDF conversion |
+| HTML | KaTeX, Mermaid | Math formulas, diagrams |
+| Process | pikepdf | Form filling, page operations, metadata |
+| Process | pdfplumber | Text and table extraction |
+| Process | LibreOffice | Office → PDF conversion |
+| LaTeX | Tectonic | LaTeX → PDF compilation |
